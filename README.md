@@ -4,6 +4,10 @@
 
 采用 Flutter、Kotlin 和 C++，支持普通权限及可选 Root 后端。扫描只读取文件元数据；快照保留、删除和局部更新操作管理应用自己的索引数据。
 
+从 [GitHub Releases](https://github.com/EltanceX/Disksize/releases) 下载 APK。Android 10 及以上的 64 位设备可用；手机通常选择 `arm64-v8a`，64 位 Intel/AMD 模拟器选择 `x86_64`，也可使用同时包含两种架构的通用包。发布页附有 SHA-256 校验文件。
+
+当前为开发阶段发布包，Release 构建沿用已有 Android debug 签名，尚未配置正式发布证书。覆盖安装需要签名相同；请保留原有签名材料，以免后续更新无法保留应用数据。
+
 ![DiskSize 空间浏览：矩形树图与宽屏详情分栏](docs/images/treemap.png)
 
 *真机示例：使用示例扫描数据展示嵌套目录的空间分布与条目详情。*
@@ -64,12 +68,18 @@ flutter run -d '<device-id>'
 ```powershell
 # 日常使用及性能测量使用 Profile 或 Release
 flutter build apk --profile --target-platform 'android-arm64,android-x64'
+flutter build apk --release --target-platform 'android-arm64,android-x64'
+
+# 按架构拆分，减小单个下载包体积
+flutter build apk --release --split-per-abi --target-platform 'android-arm64,android-x64' -Pforce-version-code-ignoring-abi=true
 
 # 开发调试
 flutter build apk --debug --target-platform 'android-arm64,android-x64'
 ```
 
 Profile APK 输出为 `build/app/outputs/flutter-apk/app-profile.apk`。普通构建默认关闭 `disksizeBenchmark` 与 `disksizeRescanTestHost`，Profile 原生扫描核心启用 `-O2`；专用基准及隔离测试宿主由验证脚本显式构建。
+
+Release 通用包输出为 `build/app/outputs/flutter-apk/app-release.apk`，拆分包为同目录下的 `app-arm64-v8a-release.apk` 和 `app-x86_64-release.apk`。以上拆分命令保持与通用包相同的版本代码，便于在两种包之间覆盖更新。应用图标原图与生成方式见[图标说明](assets/branding/README.md)；生成候选图保留在本地，不随源码提交。
 
 当前开发包名为 `com.example.disksize`。应用的 `pubspec.lock`、Gradle Wrapper 和 Pigeon 生成代码均纳入版本管理。修改 `pigeons/scanner_api.dart` 后，运行 `./tools/generate-bridge.ps1` 并一同提交 Dart / Kotlin 生成文件。
 
@@ -100,7 +110,7 @@ flutter test
 
 `-RootInstall` 和 `-RootTests` 仅用于已具备相应授权的设备。完整设备验证包含测试安装和恢复、受控扫描、强杀恢复、存储不足及规模测试，运行前请阅读[验证工具说明](tools/snapshot-rescan/README.md)。
 
-2026-11-19 最近一次 Flutter 验证：**99 项测试通过**，`flutter analyze` 无问题；普通双 ABI Profile 构建、原生优化审计及 Android lint 通过。
+2026-12-01 发布验证：**99 项 Flutter 测试、13 项 Android JVM 测试通过**，`flutter analyze` 无问题；通用、arm64-v8a 和 x86_64 Release APK 构建及签名、架构、版本和图标资源检查通过。Android Release Lint 为 0 个错误、15 个警告。
 
 以下是 Xiaomi sheng / Android 16 / arm64 上的测量，不代表其他设备或文件分布的固定耗时：
 

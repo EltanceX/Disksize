@@ -6,6 +6,7 @@ plugins {
 
 val scanBenchmark = providers.gradleProperty("disksizeBenchmark").orNull == "true"
 val rescanTestHost = providers.gradleProperty("disksizeRescanTestHost").orNull == "true"
+val splitPerAbi = providers.gradleProperty("split-per-abi").orNull == "true"
 
 android {
     namespace = "com.example.disksize"
@@ -41,7 +42,9 @@ android {
         buildConfigField("boolean", "SCAN_BENCHMARK", "false")
         buildConfigField("boolean", "RESCAN_TEST_HOST", "false")
         ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            // AGP rejects ndk ABI filters when Flutter configures APK splits.
+            // Split builds use --target-platform; ordinary builds keep our 64-bit filter.
+            if (!splitPerAbi) abiFilters += listOf("arm64-v8a", "x86_64")
         }
         externalNativeBuild {
             cmake {

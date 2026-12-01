@@ -49,5 +49,6 @@ Desktop.ini
 # Logs and local scan exports
 *.log
 /artifacts/scans/
+/output/imagegen/
 
 # Keep application dependency locks and Gradle Wrapper under version control.
